@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global AV Deployment Intelligence</title>
+  <script>
+    if (window.self !== window.top) {
+      document.documentElement.classList.add("embedded-host");
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+    defer
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --bg-soft: #0f172a;
+      --card: #111827;
+      --card-2: #0f1729;
+      --accent: #00d4ff;
+      --accent-2: #7c3aed;
+      --positive: #10b981;
+      --negative: #ef4444;
+      --warning: #f59e0b;
+      --muted: #93a6bc;
+      --text: #e5f2ff;
+      --line: rgba(148, 163, 184, 0.14);
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.18), transparent 22%),
+        radial-gradient(circle at top left, rgba(0, 212, 255, 0.12), transparent 18%),
+        linear-gradient(180deg, rgba(10, 14, 26, 1) 0%, rgba(7, 10, 18, 1) 100%);
+    }
+
+    html.embedded-host body {
+      background:
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.12), transparent 22%),
+        radial-gradient(circle at top left, rgba(0, 212, 255, 0.08), transparent 18%),
+        linear-gradient(180deg, rgba(10, 14, 26, 0.98) 0%, rgba(7, 10, 18, 1) 100%);
+      overflow: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .page-shell {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    html.embedded-host .page-shell {
+      max-width: none;
+      padding: 0;
+    }
+
+    .card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.96) 0%, rgba(10, 16, 29, 0.98) 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(0, 212, 255, 0.06), transparent 35%, transparent 65%, rgba(124, 58, 237, 0.06));
+      pointer-events: none;
+    }
+
+    .hero-card,
+    .ticker-card,
+    .map-card,
+    .sidebar-card {
+      padding: 24px;
+    }
+
+    .hero-card {
+      margin-bottom: 18px;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    html.embedded-host .map-card,
+    html.embedded-host .sidebar-card {
+      border-radius: 20px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    }
+
+    html.embedded-host .hero-card,
+    html.embedded-host .ticker-card {
+      display: none;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(0, 212, 255, 0.2), transparent 22%),
+        radial-gradient(circle at 84% 18%, rgba(124, 58, 237, 0.18), transparent 18%),
+        radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: auto, auto, 20px 20px;
+      opacity: 0.55;
+      z-index: -1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 36px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent));
+    }
+
+    .hero-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-size: clamp(2.3rem, 4.6vw, 4rem);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-copy p {
+      margin: 14px 0 0;
+      max-width: 860px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 1rem;
+    }
+
+    .live-chip-row,
+    .ticker-strip,
+    .detail-badges,
+    .legend-row,
+    .layer-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .live-chip-row {
+      margin-top: 22px;
+    }
+
+    .live-chip,
+    .ticker-chip,
+    .badge,
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--positive);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.82);
+      flex: 0 0 auto;
+      animation: livePulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.28); opacity: 1; }
+    }
+
+    .live-chip span,
+    .ticker-chip span,
+    .detail-subtext,
+    .muted {
+      color: var(--muted);
+    }
+
+    .ticker-card {
+      margin-bottom: 18px;
+    }
+
+    .ticker-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .refresh-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 212, 255, 0.22);
+      background: rgba(0, 212, 255, 0.1);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.24s ease, border-color 0.24s ease, background 0.24s ease, opacity 0.24s ease;
+    }
+
+    .refresh-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(0, 212, 255, 0.38);
+      background: rgba(0, 212, 255, 0.16);
+    }
+
+    .refresh-button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .ticker-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    html.embedded-host .ticker-card {
+      margin-bottom: 14px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-title-row h2,
+    .card-title-row h3,
+    .sidebar-card h3 {
+      margin: 0;
+      font-size: 1.18rem;
+    }
+
+    .card-title-row p,
+    .sidebar-card p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .ticker-strip {
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-bottom: 4px;
+    }
+
+    .ticker-strip::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    .ticker-strip::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+    }
+
+    .ticker-chip {
+      cursor: pointer;
+      transition: transform 0.24s ease, border-color 0.24s ease, background 0.24s ease;
+      white-space: nowrap;
+    }
+
+    .ticker-chip:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 212, 255, 0.28);
+      background: rgba(0, 212, 255, 0.08);
+    }
+
+    .ticker-chip.positive strong {
+      color: #b4f3de;
+    }
+
+    .ticker-chip.negative strong {
+      color: #ffc4c4;
+    }
+
+    .ticker-chip.neutral strong {
+      color: #d0dcf0;
+    }
+
+    .ticker-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    html.embedded-host .map-layout {
+      gap: 14px;
+      min-height: 100vh;
+      align-items: stretch;
+    }
+
+    html.embedded-host .map-card,
+    html.embedded-host .sidebar-card {
+      min-height: 0;
+    }
+
+    html.embedded-host #deploymentMap {
+      height: calc(100vh - 48px);
+    }
+
+    html.embedded-host .sidebar-card {
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+    }
+
+    .map-card {
+      position: relative;
+      min-height: 860px;
+    }
+
+    #deploymentMap {
+      width: 100%;
+      height: 810px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: #060913;
+    }
+
+    .sidebar-card {
+      min-height: 860px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .sidebar-section {
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .layer-panel-host {
+      padding: 0;
+      background: transparent;
+      border: 0;
+    }
+
+    .layer-panel-host:empty {
+      display: none;
+    }
+
+    html.embedded-host .layer-panel-host {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      inset: auto;
+    }
+
+    .sidebar-section canvas {
+      width: 100% !important;
+      height: 240px !important;
+    }
+
+    .detail-header h2 {
+      margin: 0;
+      font-size: 1.9rem;
+      line-height: 1.05;
+    }
+
+    .detail-header p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .detail-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .detail-stat {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .detail-stat label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .detail-stat strong {
+      font-size: 1.08rem;
+    }
+
+    .detail-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 14px;
+    }
+
+    .status-pill {
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .status-live,
+    .status-commercial,
+    .status-permissive {
+      color: #b4f3de;
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.26);
+    }
+
+    .status-watch,
+    .status-pipeline,
+    .status-conditional {
+      color: #ffdd9b;
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.22);
+    }
+
+    .status-risk,
+    .status-testing,
+    .status-restrictive {
+      color: #ffc4c4;
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .status-ops,
+    .status-default {
+      color: #d9c9ff;
+      background: rgba(124, 58, 237, 0.16);
+      border-color: rgba(124, 58, 237, 0.22);
+    }
+
+    .panel-callout {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid rgba(0, 212, 255, 0.16);
+      color: #d3f7ff;
+      line-height: 1.75;
+      font-size: 14px;
+    }
+
+    .leaflet-container {
+      font-family: "Inter", sans-serif;
+      background: #060913;
+    }
+
+    .leaflet-control-zoom a {
+      background: rgba(17, 24, 39, 0.94);
+      color: var(--text);
+      border-bottom-color: rgba(148, 163, 184, 0.16);
+    }
+
+    .leaflet-control-zoom a:hover {
+      background: rgba(0, 212, 255, 0.12);
+      color: var(--text);
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: rgba(12, 18, 32, 0.98);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.36);
+    }
+
+    .leaflet-popup-content {
+      margin: 14px 16px;
+      line-height: 1.65;
+      font-size: 13px;
+    }
+
+    .av-tooltip {
+      background: rgba(7, 10, 18, 0.96);
+      border: 1px solid rgba(0, 212, 255, 0.18);
+      color: var(--text);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.3);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .av-tooltip::before {
+      display: none;
+    }
+
+    .layer-control {
+      min-width: 280px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(10, 14, 26, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: var(--text);
+      box-shadow: 0 18px 56px rgba(0, 0, 0, 0.34);
+    }
+
+    .layer-panel-host .layer-control {
+      min-width: 0;
+      width: 100%;
+      box-shadow: none;
+    }
+
+    .layer-control h4,
+    .timestamp-control strong {
+      margin: 0 0 12px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .layer-group {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .toggle-row,
+    .base-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 13px;
+    }
+
+    .toggle-row label,
+    .base-row label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .layer-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .timestamp-control {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(10, 14, 26, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: var(--text);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .timestamp-control strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .av-marker {
+      position: relative;
+      width: var(--marker-size);
+      height: var(--marker-size);
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--marker-color) 30%, transparent);
+      border: 2px solid var(--marker-color);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--marker-color) 60%, transparent);
+      transform: translate(-50%, -50%);
+    }
+
+    .av-marker::before {
+      content: "";
+      position: absolute;
+      inset: 28%;
+      border-radius: 50%;
+      background: var(--marker-color);
+      opacity: 0.92;
+    }
+
+    .av-marker.pulse::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--marker-color) 65%, transparent);
+      animation: markerPulse 2.1s ease-in-out infinite;
+    }
+
+    .av-marker.pipeline {
+      background: rgba(255, 255, 255, 0.02);
+      border-style: dashed;
+      opacity: 0.76;
+      animation: dashSpin 8s linear infinite;
+    }
+
+    .av-marker.pipeline::before {
+      inset: 30%;
+      opacity: 0.6;
+    }
+
+    .av-marker.ring {
+      background: transparent;
+      border-width: 3px;
+      opacity: 0.82;
+    }
+
+    .av-marker.ring::before {
+      display: none;
+    }
+
+    .focus-marker {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      transform: translate(-50%, -50%);
+    }
+
+    .focus-marker::before,
+    .focus-marker::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(0, 212, 255, 0.88);
+      box-shadow: 0 0 24px rgba(0, 212, 255, 0.65);
+    }
+
+    .focus-marker::after {
+      inset: -10px;
+      background: transparent;
+      border: 2px solid rgba(0, 212, 255, 0.58);
+      animation: markerPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes markerPulse {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      75% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+
+    @keyframes dashSpin {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .popup-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .popup-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .popup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .popup-cell {
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .popup-cell label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .loading-row,
+    .empty-row {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 1280px) {
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar-card {
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .page-shell {
+        padding: 18px;
+      }
+
+      .hero-header,
+      .card-title-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      #deploymentMap {
+        height: 620px;
+      }
+
+      .detail-stats,
+      .popup-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .layer-control {
+        min-width: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <section class="hero-card card">
+      <div class="hero-header">
+        <div class="hero-copy">
+          <p class="eyebrow">Deployment Intelligence</p>
+          <h1>Global AV Deployment Intelligence</h1>
+          <p>Live operational data, regulatory status, 5-year deployment projections, and investment signals by geography.</p>
+        </div>
+        <div class="badge">Mode: <span class="muted">World map + live market tape</span></div>
+      </div>
+      <div class="live-chip-row">
+        <div class="live-chip"><span class="live-dot"></span> LIVE <span>Cities with commercial AV ops:</span> <strong id="commercialCitiesChip">Loading...</strong></div>
+        <div class="live-chip"><span class="live-dot"></span> LIVE <span>Estimated global AV fleet (commercial):</span> <strong id="fleetChip">Loading...</strong></div>
+        <div class="live-chip"><span class="live-dot"></span> LIVE <span>Regulatory jurisdictions tracked:</span> <strong id="jurisdictionChip">Loading...</strong></div>
+      </div>
+    </section>
+
+    <section class="map-layout">
+      <div class="map-card card">
+        <div id="deploymentMap" aria-label="Global AV deployment map"></div>
+      </div>
+      <aside class="sidebar-card card">
+        <div class="sidebar-section layer-panel-host" id="embeddedLayerPanel"></div>
+        <div class="detail-header" id="detailHeader"></div>
+        <div class="detail-badges" id="detailBadges"></div>
+        <div class="detail-stats" id="detailStats"></div>
+        <div class="sidebar-section">
+          <h3 id="detailNarrativeTitle">Analyst Summary</h3>
+          <p id="detailNarrativeBody" class="detail-subtext"></p>
+        </div>
+        <div class="sidebar-section">
+          <h3 id="primaryChartTitle">Primary chart</h3>
+          <canvas id="primaryDetailChart"></canvas>
+        </div>
+        <div class="sidebar-section">
+          <h3 id="secondaryChartTitle">Secondary chart</h3>
+          <canvas id="secondaryDetailChart"></canvas>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <script>
+    // Replace with your own Alpha Vantage API key.
+    // Free key: https://www.alphavantage.co/support/#api-key
+    const ALPHA_VANTAGE_KEY = "YF5B275FAA76Z17D";
+
+    const ALPHA_VANTAGE_BASE_URL = "https://www.alphavantage.co/query";
+    const ALPHA_VANTAGE_DAILY_BUDGET = 25;
+    const QUOTE_CACHE_TTL_MS = 1000 * 60 * 30;
+    const OVERVIEW_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
+    const ALPHA_VANTAGE_MIN_SPACING_MS = 15000;
+    const WORLD_GEOJSON_URL = "https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson";
+    const US_STATES_GEOJSON_URL = "https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json";
+
+    const TICKERS = ["NVDA", "MBLY", "GOOGL", "TSLA", "UBER", "AUR", "PGR", "ALL"];
+    const QUOTE_PRIORITY = ["NVDA", "GOOGL", "TSLA", "UBER", "MBLY", "AUR", "PGR", "ALL"];
+
+    const OPERATOR_STYLES = {
+      waymo: { label: "Waymo", color: "#00d4ff" },
+      tesla: { label: "Tesla Robotaxi", color: "#ffffff" },
+      aurora: { label: "Aurora Innovation", color: "#f59e0b" },
+      baidu: { label: "Baidu Apollo Go", color: "#ef4444" },
+      pony: { label: "Pony.ai", color: "#f97316" },
+      weride: { label: "WeRide", color: "#8b5cf6" },
+      zoox: { label: "Zoox", color: "#6b7280" },
+      wayve: { label: "Wayve", color: "#10b981" },
+      nuro: { label: "Nuro", color: "#06b6d4" },
+      uber: { label: "Uber AV", color: "#7c3aed" },
+      mobileye: { label: "Mobileye / VW", color: "#10b981" }
+    };
+
+    const COMPANY_PROFILES = {
+      NVDA: {
+        name: "Nvidia",
+        coords: [37.3688, -121.9580],
+        zoom: 9,
+        focus: "Santa Clara, California",
+        signal: "LONG",
+        summary: "Infrastructure layer for the AV stack, with DRIVE platform wins across Uber, OEMs, and next-generation autonomy compute.",
+        chartLabel: "AV thesis factor profile",
+        factorLabels: ["Platform wins", "Capital intensity", "Commercial visibility", "Moat", "Reg risk"],
+        factorValues: [90, 74, 68, 95, 38]
+      },
+      MBLY: {
+        name: "Mobileye",
+        coords: [31.7683, 35.2137],
+        zoom: 8,
+        focus: "Jerusalem, Israel",
+        signal: "LONG",
+        summary: "Pure-play ADAS and AV content exposure, with VW robotaxi optionality and a large OEM pipeline.",
+        chartLabel: "AV thesis factor profile",
+        factorLabels: ["OEM pipeline", "Product cycle", "Commercial visibility", "Moat", "Inventory noise"],
+        factorValues: [88, 82, 62, 80, 54]
+      },
+      GOOGL: {
+        name: "Alphabet / Waymo",
+        coords: [37.3861, -122.0839],
+        zoom: 9,
+        focus: "Mountain View, California",
+        signal: "LONG",
+        summary: "Waymo remains the clearest commercial robotaxi leader, with the best real-world deployment proof inside a diversified balance sheet.",
+        linkedOperator: "waymo",
+        chartLabel: "Waymo deployment momentum",
+        factorLabels: ["Commercial scale", "Safety evidence", "Capital access", "Unit economics", "Regulatory leverage"],
+        factorValues: [95, 88, 96, 72, 80]
+      },
+      TSLA: {
+        name: "Tesla FSD / Robotaxi",
+        coords: [30.2672, -97.7431],
+        zoom: 10,
+        focus: "Austin, Texas",
+        signal: "WATCH",
+        summary: "High-upside autonomy option built on a huge installed fleet, but still heavily gated by approvals, geofencing, and scrutiny.",
+        linkedOperator: "tesla",
+        chartLabel: "Tesla autonomy setup",
+        factorLabels: ["Data scale", "Cost claim", "Commercial proof", "Regulatory risk", "Valuation risk"],
+        factorValues: [92, 86, 58, 78, 90]
+      },
+      UBER: {
+        name: "Uber AV",
+        coords: [37.7749, -122.4194],
+        zoom: 10,
+        focus: "San Francisco, California",
+        signal: "LONG",
+        summary: "Capital-light aggregator with one of the cleanest optionality setups if mixed AV fleets scale through the marketplace.",
+        chartLabel: "Platform optionality profile",
+        factorLabels: ["Demand aggregation", "Partner optionality", "Take-rate durability", "Capital lightness", "Regulatory dependence"],
+        factorValues: [90, 86, 68, 88, 60]
+      },
+      AUR: {
+        name: "Aurora Innovation",
+        coords: [32.8998, -97.0403],
+        zoom: 10,
+        focus: "Dallas–Fort Worth freight hub",
+        signal: "WATCH",
+        summary: "Freight AV beta with visible operating proof, major strategic partners, and material financing sensitivity.",
+        linkedOperator: "aurora",
+        chartLabel: "Freight AV setup",
+        factorLabels: ["Route density", "Partner quality", "Cash runway", "Commercial pace", "Execution risk"],
+        factorValues: [72, 84, 52, 58, 82]
+      },
+      PGR: {
+        name: "Progressive",
+        coords: [41.5175, -81.4448],
+        zoom: 9,
+        focus: "Mayfield Village, Ohio",
+        signal: "SHORT",
+        summary: "Current underwriting is strong, but long-run AV liability migration can structurally pressure the personal auto pool.",
+        chartLabel: "Insurer short timing profile",
+        factorLabels: ["Current profitability", "Liability shift risk", "Pricing power", "AV timing drag", "Regulatory shield risk"],
+        factorValues: [88, 82, 74, 62, 44]
+      },
+      ALL: {
+        name: "Allstate",
+        coords: [42.1275, -87.8289],
+        zoom: 9,
+        focus: "Northbrook, Illinois",
+        signal: "SHORT",
+        summary: "Large personal lines franchise with the same structural AV liability questions as the broader insurer short basket.",
+        chartLabel: "Insurer short timing profile",
+        factorLabels: ["Current profitability", "Liability shift risk", "Pricing power", "AV timing drag", "Regulatory shield risk"],
+        factorValues: [78, 80, 70, 60, 46]
+      }
+    };
+
+    const CURRENT_DEPLOYMENTS = [
+      { id: "waymo-phx", operator: "waymo", city: "Phoenix, AZ", country: "USA", region: "North America", coords: [33.4484, -112.0740], status: "Fully commercial, no safety driver", commercial: true, fleetDisplay: "~1,200 vehicles", fleetEstimate: 1200, metricLabel: "Weekly rides", metricValue: "~150,000", launched: "Oct 2020", note: "Primary Waymo market and strongest commercial density today.", pulse: true },
+      { id: "waymo-sf", operator: "waymo", city: "San Francisco, CA", country: "USA", region: "North America", coords: [37.7749, -122.4194], status: "Fully commercial, no safety driver", commercial: true, fleetDisplay: "~300 vehicles", fleetEstimate: 300, metricLabel: "Weekly rides", metricValue: "~80,000", launched: "Aug 2023" },
+      { id: "waymo-la", operator: "waymo", city: "Los Angeles, CA", country: "USA", region: "North America", coords: [34.0522, -118.2437], status: "Commercial, expanding", commercial: true, fleetDisplay: "~400 vehicles", fleetEstimate: 400, metricLabel: "Weekly rides", metricValue: "~70,000", launched: "Dec 2023" },
+      { id: "waymo-aus", operator: "waymo", city: "Austin, TX", country: "USA", region: "North America", coords: [30.2672, -97.7431], status: "Commercial + Tesla Robotaxi present", commercial: true, fleetDisplay: "~200 vehicles", fleetEstimate: 200, metricLabel: "Weekly rides", metricValue: "~40,000", launched: "Oct 2023" },
+      { id: "waymo-atl", operator: "waymo", city: "Atlanta, GA", country: "USA", region: "North America", coords: [33.7490, -84.3880], status: "Commercial", commercial: true, fleetDisplay: "~150 vehicles", fleetEstimate: 150, metricLabel: "Weekly rides", metricValue: "~35,000", launched: "Aug 2024" },
+      { id: "waymo-mia", operator: "waymo", city: "Miami, FL", country: "USA", region: "North America", coords: [25.7617, -80.1918], status: "Launched Jan 2026, 60 sq mile zone", commercial: true, fleetDisplay: "~100 vehicles", fleetEstimate: 100, metricLabel: "Weekly rides", metricValue: "Growing", launched: "Jan 2026" },
+      { id: "waymo-dal", operator: "waymo", city: "Dallas, TX", country: "USA", region: "North America", coords: [32.7767, -96.7970], status: "Launched Feb 2026", commercial: true, fleetDisplay: "~100 vehicles", fleetEstimate: 100, metricLabel: "Weekly rides", metricValue: "Growing", launched: "Feb 2026" },
+      { id: "waymo-hou", operator: "waymo", city: "Houston, TX", country: "USA", region: "North America", coords: [29.7604, -95.3698], status: "Launched Feb 2026", commercial: true, fleetDisplay: "~100 vehicles", fleetEstimate: 100, metricLabel: "Weekly rides", metricValue: "Growing", launched: "Feb 2026" },
+      { id: "waymo-sa", operator: "waymo", city: "San Antonio, TX", country: "USA", region: "North America", coords: [29.4241, -98.4936], status: "Launched Feb 2026", commercial: true, fleetDisplay: "Growing", fleetEstimate: 75, metricLabel: "Weekly rides", metricValue: "Growing", launched: "Feb 2026" },
+      { id: "waymo-orl", operator: "waymo", city: "Orlando, FL", country: "USA", region: "North America", coords: [28.5383, -81.3792], status: "Launched Feb 2026", commercial: true, fleetDisplay: "Growing", fleetEstimate: 75, metricLabel: "Weekly rides", metricValue: "Growing", launched: "Feb 2026" },
+      { id: "tesla-aus", operator: "tesla", city: "Austin, TX", country: "USA", region: "North America", coords: [30.2672, -97.7431], status: "Unsupervised FSD, geofenced, Jan 2026", commercial: true, fleetDisplay: "~150 vehicles", fleetEstimate: 150, metricLabel: "Note", metricValue: "Sharing market with Waymo", launched: "Jan 2026" },
+      { id: "tesla-bay", operator: "tesla", city: "San Francisco Bay Area, CA", country: "USA", region: "North America", coords: [37.3382, -121.8863], status: "Supervised, scaling", commercial: false, fleetDisplay: "~50 vehicles", fleetEstimate: 50, metricLabel: "Note", metricValue: "Not public robotaxi scale yet", launched: "2026" },
+      { id: "aurora-dfw", operator: "aurora", city: "Dallas, TX Freight Hub", country: "USA", region: "North America", coords: [32.8998, -97.0403], status: "Commercial driverless freight, 10 routes", commercial: true, fleetDisplay: "10 active routes", fleetEstimate: 60, metricLabel: "Driverless miles", metricValue: "250,000+ as of Jan 2026", launched: "Apr 2025", note: "Partners: FedEx, Uber Freight, Schneider.", pulse: true },
+      { id: "aurora-okc", operator: "aurora", city: "Oklahoma City, OK", country: "USA", region: "North America", coords: [35.4676, -97.5164], status: "Active freight corridor", commercial: true, fleetDisplay: "Corridor active", fleetEstimate: 30, metricLabel: "Partners", metricValue: "Freight network route", launched: "2025" },
+      { id: "baidu-bj", operator: "baidu", city: "Beijing", country: "China", region: "Asia", coords: [39.9042, 116.4074], status: "Commercial driverless, fully autonomous zones", commercial: true, fleetDisplay: "~400 vehicles", fleetEstimate: 400, metricLabel: "Fleet share", metricValue: "Largest Apollo Go market", launched: "2022" },
+      { id: "baidu-sh", operator: "baidu", city: "Shanghai", country: "China", region: "Asia", coords: [31.2304, 121.4737], status: "Commercial operations", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 110, metricLabel: "Status", metricValue: "Major metro deployment", launched: "2023" },
+      { id: "baidu-gz", operator: "baidu", city: "Guangzhou", country: "China", region: "Asia", coords: [23.1291, 113.2644], status: "Commercial operations", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 100, metricLabel: "Status", metricValue: "Dense urban routing", launched: "2023" },
+      { id: "baidu-sz", operator: "baidu", city: "Shenzhen", country: "China", region: "Asia", coords: [22.5431, 114.0579], status: "Commercial operations", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 90, metricLabel: "Status", metricValue: "High-demand corridor market", launched: "2024" },
+      { id: "baidu-wh", operator: "baidu", city: "Wuhan", country: "China", region: "Asia", coords: [30.5928, 114.3055], status: "Robotaxi hub, government partnership", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 100, metricLabel: "Status", metricValue: "Government-supported expansion", launched: "2023" },
+      { id: "baidu-cq", operator: "baidu", city: "Chongqing", country: "China", region: "Asia", coords: [29.5630, 106.5516], status: "Commercial", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 80, metricLabel: "Status", metricValue: "Urban commercial service", launched: "2024" },
+      { id: "baidu-cs", operator: "baidu", city: "Changsha", country: "China", region: "Asia", coords: [28.2278, 112.9388], status: "Commercial", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 70, metricLabel: "Status", metricValue: "Apollo Go service zone", launched: "2024" },
+      { id: "baidu-hf", operator: "baidu", city: "Hefei", country: "China", region: "Asia", coords: [31.8206, 117.2272], status: "Commercial", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 70, metricLabel: "Status", metricValue: "Commercial rollout", launched: "2024" },
+      { id: "pony-bj", operator: "pony", city: "Beijing", country: "China", region: "Asia", coords: [39.9042, 116.4074], status: "Commercial robotaxi + freight", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 70, metricLabel: "Breakthrough", metricValue: "Shenzhen breakeven achieved Feb 2026", launched: "2024" },
+      { id: "pony-gz", operator: "pony", city: "Guangzhou", country: "China", region: "Asia", coords: [23.1291, 113.2644], status: "Commercial, unit economics breakeven", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 60, metricLabel: "Orders/day", metricValue: "23 orders per vehicle/day", launched: "2024" },
+      { id: "pony-sz", operator: "pony", city: "Shenzhen", country: "China", region: "Asia", coords: [22.5431, 114.0579], status: "Breakeven achieved Feb 2026 - first globally", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 80, metricLabel: "BOM reduction", metricValue: "70% vs prior generation", launched: "Feb 2026", pulse: true },
+      { id: "pony-sh", operator: "pony", city: "Shanghai", country: "China", region: "Asia", coords: [31.2304, 121.4737], status: "Commercial", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 50, metricLabel: "Status", metricValue: "Commercial urban service", launched: "2024" },
+      { id: "weride-gz", operator: "weride", city: "Guangzhou", country: "China", region: "Asia", coords: [23.1291, 113.2644], status: "Commercial operations, primary market", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 45, metricLabel: "Status", metricValue: "Primary commercial base", launched: "2024" },
+      { id: "weride-auh", operator: "weride", city: "Abu Dhabi", country: "UAE", region: "Middle East", coords: [24.4539, 54.3773], status: "Commercial operations - international first", commercial: true, fleetDisplay: "Commercial fleet", fleetEstimate: 25, metricLabel: "Note", metricValue: "First Middle East commercial AV deployment", launched: "2025" },
+      { id: "weride-sin", operator: "weride", city: "Singapore", country: "Singapore", region: "Asia", coords: [1.3521, 103.8198], status: "Testing and limited commercial", commercial: true, fleetDisplay: "Limited fleet", fleetEstimate: 15, metricLabel: "Status", metricValue: "Limited commercial exposure", launched: "2025" },
+      { id: "weride-paris", operator: "weride", city: "Paris", country: "France", region: "Europe", coords: [48.8566, 2.3522], status: "Testing phase, pilot operations", commercial: false, fleetDisplay: "Pilot", fleetEstimate: 0, metricLabel: "Status", metricValue: "Testing only", launched: "2026" },
+      { id: "weride-sj", operator: "weride", city: "San Jose, CA", country: "USA", region: "North America", coords: [37.3382, -121.8863], status: "Testing", commercial: false, fleetDisplay: "Testing", fleetEstimate: 0, metricLabel: "Status", metricValue: "Testing only", launched: "2026" },
+      { id: "zoox-sf", operator: "zoox", city: "San Francisco, CA", country: "USA", region: "North America", coords: [37.7749, -122.4194], status: "Testing only - NHTSA exemption pending", commercial: false, fleetDisplay: "Testing", fleetEstimate: 0, metricLabel: "Note", metricValue: "DOT Secretary Duffy cited Zoox in Mar 2026", launched: "Testing" },
+      { id: "wayve-lon", operator: "wayve", city: "London, UK", country: "United Kingdom", region: "Europe", coords: [51.5074, -0.1278], status: "Testing, partnership with Uber", commercial: false, fleetDisplay: "Testing", fleetEstimate: 0, metricLabel: "Note", metricValue: "Potential first Waymo international expansion market", launched: "Testing" },
+      { id: "nuro-mv", operator: "nuro", city: "Mountain View, CA", country: "USA", region: "North America", coords: [37.3861, -122.0839], status: "Autonomous delivery operations", commercial: true, fleetDisplay: "Delivery fleet", fleetEstimate: 40, metricLabel: "Status", metricValue: "Autonomous delivery live", launched: "2024" },
+      { id: "nuro-hou", operator: "nuro", city: "Houston, TX", country: "USA", region: "North America", coords: [29.7604, -95.3698], status: "Partnership with Kroger / Uber Eats", commercial: true, fleetDisplay: "Delivery fleet", fleetEstimate: 25, metricLabel: "Status", metricValue: "Commercial delivery", launched: "2024" }
+    ];
+
+    const PIPELINE_DEPLOYMENTS = [
+      { id: "waymo-las", operator: "waymo", city: "Las Vegas, NV", country: "USA", region: "North America", coords: [36.1699, -115.1398], status: "Confirmed 2026", category: "Waymo pipeline" },
+      { id: "waymo-dc", operator: "waymo", city: "Washington, DC", country: "USA", region: "North America", coords: [38.9072, -77.0369], status: "Confirmed 2026", category: "Waymo pipeline" },
+      { id: "waymo-det", operator: "waymo", city: "Detroit, MI", country: "USA", region: "North America", coords: [42.3314, -83.0457], status: "Confirmed 2026", category: "Waymo pipeline" },
+      { id: "waymo-nash", operator: "waymo", city: "Nashville, TN", country: "USA", region: "North America", coords: [36.1627, -86.7816], status: "Confirmed 2026, with Lyft", category: "Waymo pipeline" },
+      { id: "waymo-sd", operator: "waymo", city: "San Diego, CA", country: "USA", region: "North America", coords: [32.7157, -117.1611], status: "Confirmed 2026", category: "Waymo pipeline" },
+      { id: "waymo-lon", operator: "waymo", city: "London, UK", country: "United Kingdom", region: "Europe", coords: [51.5074, -0.1278], status: "First international, 2026", category: "Waymo pipeline" },
+      { id: "waymo-bos", operator: "waymo", city: "Boston, MA", country: "USA", region: "North America", coords: [42.3601, -71.0589], status: "In pipeline", category: "Waymo pipeline" },
+      { id: "waymo-den", operator: "waymo", city: "Denver, CO", country: "USA", region: "North America", coords: [39.7392, -104.9903], status: "In pipeline", category: "Waymo pipeline" },
+      { id: "waymo-nyc", operator: "waymo", city: "New York, NY", country: "USA", region: "North America", coords: [40.7128, -74.0060], status: "Testing underway", category: "Waymo pipeline" },
+      { id: "waymo-tokyo", operator: "waymo", city: "Tokyo, Japan", country: "Japan", region: "Asia", coords: [35.6762, 139.6503], status: "Testing underway", category: "Waymo pipeline" },
+      { id: "uber-la", operator: "uber", city: "Los Angeles, CA", country: "USA", region: "North America", coords: [34.0522, -118.2437], status: "Starting 2027", category: "Uber ring", ring: true },
+      { id: "uber-sf", operator: "uber", city: "San Francisco, CA", country: "USA", region: "North America", coords: [37.7749, -122.4194], status: "Starting 2027", category: "Uber ring", ring: true },
+      { id: "uber-lon", operator: "uber", city: "London, UK", country: "United Kingdom", region: "Europe", coords: [51.5074, -0.1278], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-paris", operator: "uber", city: "Paris, France", country: "France", region: "Europe", coords: [48.8566, 2.3522], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-berlin", operator: "uber", city: "Berlin, Germany", country: "Germany", region: "Europe", coords: [52.5200, 13.4050], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-toronto", operator: "uber", city: "Toronto, Canada", country: "Canada", region: "North America", coords: [43.6532, -79.3832], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-sydney", operator: "uber", city: "Sydney, Australia", country: "Australia", region: "Oceania", coords: [-33.8688, 151.2093], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-saopaulo", operator: "uber", city: "São Paulo, Brazil", country: "Brazil", region: "South America", coords: [-23.5505, -46.6333], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-mex", operator: "uber", city: "Mexico City, Mexico", country: "Mexico", region: "North America", coords: [19.4326, -99.1332], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-singapore", operator: "uber", city: "Singapore", country: "Singapore", region: "Asia", coords: [1.3521, 103.8198], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-dubai", operator: "uber", city: "Dubai, UAE", country: "United Arab Emirates", region: "Middle East", coords: [25.2048, 55.2708], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-mumbai", operator: "uber", city: "Mumbai, India", country: "India", region: "Asia", coords: [19.0760, 72.8777], status: "28-city target by 2028", category: "Uber pipeline" },
+      { id: "uber-tbd-europe", operator: "uber", city: "Additional Europe cities", country: "Europe", region: "Europe", coords: [50.1109, 8.6821], status: "Additional ~8 cities TBD across Europe", category: "Uber pipeline", ring: true },
+      { id: "uber-tbd-asia", operator: "uber", city: "Additional Asia cities", country: "Asia", region: "Asia", coords: [22.3193, 114.1694], status: "Additional ~8 cities TBD across Asia", category: "Uber pipeline", ring: true },
+      { id: "vw-frankfurt", operator: "mobileye", city: "Frankfurt, Germany", country: "Germany", region: "Europe", coords: [50.1109, 8.6821], status: "VW / Mobileye hub", category: "OEM cluster" },
+      { id: "vw-munich", operator: "mobileye", city: "Munich, Germany", country: "Germany", region: "Europe", coords: [48.1351, 11.5820], status: "BMW / Mobileye", category: "OEM cluster" }
+    ];
+
+    const REGULATION = {
+      statesFull: ["Texas", "Arizona", "Florida", "Nevada", "Georgia", "Tennessee", "Michigan", "Ohio"],
+      statesConditional: ["California", "New York", "Massachusetts", "Colorado", "District of Columbia"],
+      countriesFull: ["United Arab Emirates", "Singapore", "Japan", "South Korea", "Republic of Korea"],
+      countriesConditional: ["China", "United Kingdom", "Germany", "France", "Australia"]
+    };
+
+    const marketState = {
+      quotes: {},
+      activeSymbol: null,
+      lastUpdated: null,
+      rateLimited: false,
+      isRefreshing: false,
+      note: "Free-tier-safe mode uses caching and manual refreshes.",
+      source: "research + api"
+    };
+
+    let map;
+    let currentOpsLayer;
+    let pipelineLayer;
+    let regulatoryLayerGroup;
+    let worldRegulatoryLayer;
+    let statesRegulatoryLayer;
+    let federalOutlineLayer;
+    let darkTileLayer;
+    let osmTileLayer;
+    let timestampControl;
+    let focusMarker;
+    let primaryChart;
+    let secondaryChart;
+    let alphaVantageQueue = Promise.resolve();
+    const pendingOverviews = new Set();
+
+    function setLayerVisibility(layerKey, visible) {
+      if (!map) return;
+
+      if (layerKey === "currentOps" && currentOpsLayer) {
+        if (visible) {
+          map.addLayer(currentOpsLayer);
+        } else {
+          map.removeLayer(currentOpsLayer);
+        }
+        return;
+      }
+
+      if (layerKey === "pipeline" && pipelineLayer) {
+        if (visible) {
+          map.addLayer(pipelineLayer);
+        } else {
+          map.removeLayer(pipelineLayer);
+        }
+        return;
+      }
+
+      if (layerKey === "regulatory" && regulatoryLayerGroup) {
+        if (visible) {
+          ensureRegulatoryLayer()
+            .then(() => map.addLayer(regulatoryLayerGroup))
+            .catch(() => {
+              updateTimestamp("Regulatory layer failed to load");
+              document.getElementById("detailNarrativeTitle").textContent = "Regulatory layer unavailable";
+              document.getElementById("detailNarrativeBody").textContent = "The GeoJSON boundary request failed in this browser session. Check network access to the public GitHub-hosted boundary files and try again.";
+            });
+        } else {
+          map.removeLayer(regulatoryLayerGroup);
+        }
+      }
+    }
+
+    function setBasemap(type) {
+      if (!map || !darkTileLayer || !osmTileLayer) return;
+
+      if (type === "dark") {
+        map.removeLayer(osmTileLayer);
+        darkTileLayer.addTo(map);
+        return;
+      }
+
+      if (type === "osm") {
+        map.removeLayer(darkTileLayer);
+        osmTileLayer.addTo(map);
+      }
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function formatNumber(value, decimals = 0) {
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(value);
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => window.setTimeout(resolve, ms));
+    }
+
+    function getTodayBudgetKey() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function readStorageJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    function writeStorageJson(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function readBudgetState() {
+      const today = getTodayBudgetKey();
+      const stored = readStorageJson("avDeploymentMap.alphaBudget", null);
+      if (!stored || stored.date !== today) {
+        return { date: today, usedCalls: 0 };
+      }
+      return { date: today, usedCalls: Number(stored.usedCalls) || 0 };
+    }
+
+    function getRemainingBudget() {
+      const state = readBudgetState();
+      return Math.max(0, ALPHA_VANTAGE_DAILY_BUDGET - state.usedCalls);
+    }
+
+    function tryConsumeBudget(count = 1) {
+      const state = readBudgetState();
+      if (state.usedCalls + count > ALPHA_VANTAGE_DAILY_BUDGET) {
+        return false;
+      }
+      state.usedCalls += count;
+      writeStorageJson("avDeploymentMap.alphaBudget", state);
+      return true;
+    }
+
+    function getQuoteCache() {
+      return readStorageJson("avDeploymentMap.quotes", { payload: {} });
+    }
+
+    function getOverviewCache() {
+      return readStorageJson("avDeploymentMap.overviews", {});
+    }
+
+    function persistQuotes() {
+      writeStorageJson("avDeploymentMap.quotes", {
+        cachedAt: Date.now(),
+        payload: marketState.quotes
+      });
+    }
+
+    function hydrateCachedQuotes() {
+      const cached = getQuoteCache();
+      if (cached.payload) {
+        marketState.quotes = cached.payload;
+        const timestamps = Object.values(cached.payload)
+          .map((item) => item && item.cachedAt ? item.cachedAt : 0)
+          .filter(Boolean);
+        if (timestamps.length) {
+          marketState.lastUpdated = new Date(Math.max(...timestamps));
+        }
+      }
+      const overviews = getOverviewCache();
+      Object.entries(overviews).forEach(([symbol, entry]) => {
+        if (!entry || !isFresh(entry.cachedAt, OVERVIEW_CACHE_TTL_MS)) return;
+        const current = marketState.quotes[symbol] || { symbol };
+        marketState.quotes[symbol] = {
+          ...current,
+          low52: parseFloat(entry.payload["52WeekLow"] || current.low52 || "0"),
+          high52: parseFloat(entry.payload["52WeekHigh"] || current.high52 || "0")
+        };
+      });
+    }
+
+    function isFresh(timestamp, ttlMs) {
+      return Boolean(timestamp) && (Date.now() - timestamp) < ttlMs;
+    }
+
+    function getQuoteForSymbol(symbol) {
+      return marketState.quotes[symbol] || null;
+    }
+
+    function isQuoteFresh(symbol) {
+      const quote = getQuoteForSymbol(symbol);
+      return Boolean(quote && isFresh(quote.cachedAt, QUOTE_CACHE_TTL_MS));
+    }
+
+    function scheduleAlphaVantageRequest(task) {
+      const run = alphaVantageQueue.catch(() => {}).then(async () => {
+        const lastCallAt = Number(sessionStorage.getItem("avDeploymentMap.lastAlphaCallAt") || "0");
+        const delay = Math.max(0, ALPHA_VANTAGE_MIN_SPACING_MS - (Date.now() - lastCallAt));
+        if (delay > 0) {
+          await wait(delay);
+        }
+        try {
+          return await task();
+        } finally {
+          sessionStorage.setItem("avDeploymentMap.lastAlphaCallAt", String(Date.now()));
+        }
+      });
+      alphaVantageQueue = run.catch(() => {});
+      return run;
+    }
+
+    function updateMarketControls(message) {
+      const remaining = getRemainingBudget();
+      const mode = document.getElementById("marketRefreshMode");
+      const budget = document.getElementById("marketBudgetBadge");
+      const button = document.getElementById("refreshQuotesButton");
+      const note = document.getElementById("marketDataNote");
+
+      if (mode) {
+        mode.innerHTML = `Mode: <span class="muted">Free-tier safe cache + manual refresh</span>`;
+      }
+      if (budget) {
+        budget.innerHTML = `Budget left: <span class="muted">${remaining}/${ALPHA_VANTAGE_DAILY_BUDGET} today</span>`;
+      }
+      if (button) {
+        button.disabled = marketState.isRefreshing || remaining <= 0 || ALPHA_VANTAGE_KEY.includes("YOUR_");
+        button.textContent = marketState.isRefreshing ? "Refreshing..." : "Refresh quotes";
+      }
+      if (note) {
+        note.textContent = message || marketState.note;
+      }
+    }
+
+    function statusClassFromText(status) {
+      const value = status.toLowerCase();
+      if (value.includes("commercial") || value.includes("live") || value.includes("permissive")) return "status-commercial";
+      if (value.includes("pipeline") || value.includes("confirmed") || value.includes("conditional")) return "status-pipeline";
+      if (value.includes("testing") || value.includes("restrictive") || value.includes("pending")) return "status-testing";
+      return "status-default";
+    }
+
+    function getOperatorStyle(operator) {
+      return OPERATOR_STYLES[operator] || { label: operator, color: "#00d4ff" };
+    }
+
+    function computeMarkerSize(fleetEstimate) {
+      const numeric = fleetEstimate && fleetEstimate > 0 ? fleetEstimate : 20;
+      return clamp(Math.round(16 + Math.sqrt(numeric) * 0.55), 16, 40);
+    }
+
+    function createMarkerIcon(config) {
+      const size = config.size || 22;
+      const classNames = ["av-marker"];
+      if (config.pulse) classNames.push("pulse");
+      if (config.pipeline) classNames.push("pipeline");
+      if (config.ring) classNames.push("ring");
+      return L.divIcon({
+        className: "marker-wrapper",
+        html: `<div class="${classNames.join(" ")}" style="--marker-color:${config.color};--marker-size:${size}px;"></div>`,
+        iconSize: [size + 24, size + 24],
+        iconAnchor: [(size + 24) / 2, (size + 24) / 2],
+        popupAnchor: [0, -size / 2]
+      });
+    }
+
+    function createFocusIcon() {
+      return L.divIcon({
+        className: "marker-wrapper",
+        html: `<div class="focus-marker"></div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
+      });
+    }
+
+    function buildPopupHtml(item) {
+      return `
+        <div class="popup-title">${getOperatorStyle(item.operator).label} - ${item.city}</div>
+        <div class="popup-meta">${item.status}</div>
+        <div class="popup-grid">
+          <div class="popup-cell">
+            <label>Footprint</label>
+            <strong>${item.fleetDisplay || item.category || "Tracked"}</strong>
+          </div>
+          <div class="popup-cell">
+            <label>${item.metricLabel || "Launched"}</label>
+            <strong>${item.metricValue || item.launched || item.status}</strong>
+          </div>
+          <div class="popup-cell">
+            <label>Operator</label>
+            <strong>${getOperatorStyle(item.operator).label}</strong>
+          </div>
+          <div class="popup-cell">
+            <label>Region</label>
+            <strong>${item.region}</strong>
+          </div>
+        </div>
+        ${item.note ? `<div class="popup-meta" style="margin-top:10px;">${item.note}</div>` : ""}
+      `;
+    }
+
+    function getCommercialCityCount() {
+      const keys = new Set(
+        CURRENT_DEPLOYMENTS
+          .filter((item) => item.commercial)
+          .map((item) => `${item.city}|${item.country}`)
+      );
+      return keys.size;
+    }
+
+    function getEstimatedFleet() {
+      return CURRENT_DEPLOYMENTS
+        .filter((item) => item.commercial)
+        .reduce((sum, item) => sum + (item.fleetEstimate || 0), 0);
+    }
+
+    function getJurisdictionCount() {
+      return REGULATION.statesFull.length +
+        REGULATION.statesConditional.length +
+        REGULATION.countriesFull.length +
+        REGULATION.countriesConditional.length;
+    }
+
+    function updateLiveStats() {
+      document.getElementById("commercialCitiesChip").textContent = formatNumber(getCommercialCityCount());
+      document.getElementById("fleetChip").textContent = `${formatNumber(getEstimatedFleet())}+`;
+      document.getElementById("jurisdictionChip").textContent = formatNumber(getJurisdictionCount());
+    }
+
+    function updateTimestamp(text) {
+      if (!timestampControl) return;
+      timestampControl.innerHTML = `<strong>Data as of</strong><span>${text}</span>`;
+    }
+
+    function buildMap() {
+      darkTileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+        attribution: '&copy; OpenStreetMap contributors &copy; CartoDB',
+        subdomains: "abcd",
+        maxZoom: 20
+      });
+
+      osmTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      });
+
+      map = L.map("deploymentMap", {
+        center: [20, 10],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 12,
+        zoomControl: true,
+        worldCopyJump: true,
+        preferCanvas: true
+      });
+
+      darkTileLayer.addTo(map);
+
+      currentOpsLayer = L.layerGroup().addTo(map);
+      pipelineLayer = L.layerGroup();
+      regulatoryLayerGroup = L.layerGroup();
+
+      CURRENT_DEPLOYMENTS.forEach((item) => {
+        const style = getOperatorStyle(item.operator);
+        const marker = L.marker(item.coords, {
+          icon: createMarkerIcon({
+            color: style.color,
+            size: computeMarkerSize(item.fleetEstimate),
+            pulse: Boolean(item.pulse)
+          })
+        });
+
+        marker.bindTooltip(
+          `<strong>${style.label}</strong><br>${item.city}<br>${item.status}`,
+          { direction: "top", className: "av-tooltip", offset: [0, -8] }
+        );
+        marker.bindPopup(buildPopupHtml(item), { maxWidth: 300 });
+        marker.on("click", () => openDeploymentDetail(item));
+        marker.addTo(currentOpsLayer);
+      });
+
+      PIPELINE_DEPLOYMENTS.forEach((item) => {
+        const style = getOperatorStyle(item.operator);
+        const marker = L.marker(item.coords, {
+          icon: createMarkerIcon({
+            color: style.color,
+            size: item.ring ? 34 : 26,
+            pipeline: !item.ring,
+            ring: Boolean(item.ring)
+          })
+        });
+
+        marker.bindTooltip(
+          `<strong>${style.label}</strong><br>${item.city}<br>${item.status}`,
+          { direction: "top", className: "av-tooltip", offset: [0, -8] }
+        );
+        marker.bindPopup(buildPopupHtml(item), { maxWidth: 300 });
+        marker.on("click", () => openPipelineDetail(item));
+        marker.addTo(pipelineLayer);
+      });
+
+      const TimestampControl = L.Control.extend({
+        options: { position: "bottomleft" },
+        onAdd() {
+          const div = L.DomUtil.create("div", "timestamp-control");
+          timestampControl = div;
+          updateTimestamp("Waiting for live market data...");
+          return div;
+        }
+      });
+      new TimestampControl().addTo(map);
+
+      mountLayerControl();
+    }
+
+    function getLayerControlMarkup() {
+      return `
+        <div class="layer-control">
+          <h4>Map Layers</h4>
+          <div class="layer-group">
+            <div class="toggle-row">
+              <label><input type="checkbox" id="toggleCurrentOps" checked> Current Ops</label>
+              <span class="muted">2026 live markets</span>
+            </div>
+            <div class="toggle-row">
+              <label><input type="checkbox" id="togglePipeline"> 2026-2028 Pipeline</label>
+              <span class="muted">Expansion targets</span>
+            </div>
+            <div class="toggle-row">
+              <label><input type="checkbox" id="toggleRegulatory"> Regulatory Status</label>
+              <span class="muted">GeoJSON overlay</span>
+            </div>
+          </div>
+          <h4>Base Map</h4>
+          <div class="layer-group">
+            <div class="base-row">
+              <label><input type="radio" name="basemap" value="dark" checked> CartoDB Dark Matter</label>
+            </div>
+            <div class="base-row">
+              <label><input type="radio" name="basemap" value="osm"> OpenStreetMap</label>
+            </div>
+          </div>
+          <div class="layer-note">Current Ops is on by default. Regulatory polygons are fetched only when toggled on.</div>
+          <div class="layer-legend" style="margin-top:12px;">
+            <span class="status-pill status-commercial">Permissive</span>
+            <span class="status-pill status-pipeline">Conditional</span>
+            <span class="status-pill status-testing">Restrictive</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function mountLayerControl() {
+      const embeddedLayerPanel = document.getElementById("embeddedLayerPanel");
+      if (document.documentElement.classList.contains("embedded-host")) {
+        if (embeddedLayerPanel) {
+          embeddedLayerPanel.innerHTML = getLayerControlMarkup();
+        }
+        return;
+      }
+
+      if (embeddedLayerPanel && !document.documentElement.classList.contains("embedded-host")) {
+        embeddedLayerPanel.innerHTML = getLayerControlMarkup();
+        return;
+      }
+    }
+
+    function bindLayerControls() {
+      const currentOpsToggle = document.getElementById("toggleCurrentOps");
+      const pipelineToggle = document.getElementById("togglePipeline");
+      const regulatoryToggle = document.getElementById("toggleRegulatory");
+
+      if (!currentOpsToggle || !pipelineToggle || !regulatoryToggle) {
+        return;
+      }
+
+      currentOpsToggle.addEventListener("change", () => {
+        setLayerVisibility("currentOps", currentOpsToggle.checked);
+      });
+
+      pipelineToggle.addEventListener("change", () => {
+        setLayerVisibility("pipeline", pipelineToggle.checked);
+      });
+
+      regulatoryToggle.addEventListener("change", async () => {
+        setLayerVisibility("regulatory", regulatoryToggle.checked);
+      });
+
+      document.querySelectorAll('input[name="basemap"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          setBasemap(radio.value);
+        });
+      });
+    }
+
+    async function fetchJson(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Request failed: ${response.status}`);
+      }
+      return response.json();
+    }
+
+    function countryStyle(feature) {
+      const name = feature.properties.name;
+      if (REGULATION.countriesFull.includes(name)) {
+        return { color: "#10b981", weight: 1, fillColor: "#10b981", fillOpacity: 0.28 };
+      }
+      if (REGULATION.countriesConditional.includes(name)) {
+        return { color: "#f59e0b", weight: 1, fillColor: "#f59e0b", fillOpacity: 0.24 };
+      }
+      return { color: "#ef4444", weight: 0.8, fillColor: "#ef4444", fillOpacity: 0.12 };
+    }
+
+    function stateStyle(feature) {
+      const name = feature.properties.name;
+      if (REGULATION.statesFull.includes(name)) {
+        return { color: "#10b981", weight: 1.4, fillColor: "#10b981", fillOpacity: 0.3 };
+      }
+      if (REGULATION.statesConditional.includes(name)) {
+        return { color: "#f59e0b", weight: 1.4, fillColor: "#f59e0b", fillOpacity: 0.28 };
+      }
+      return { color: "rgba(148,163,184,0.18)", weight: 1, fillColor: "#111827", fillOpacity: 0.02 };
+    }
+
+    function countryLabel(name) {
+      if (REGULATION.countriesFull.includes(name)) return "Fully permissive";
+      if (REGULATION.countriesConditional.includes(name)) return "Permissive with conditions";
+      return "Restrictive / unclear";
+    }
+
+    function stateLabel(name) {
+      if (REGULATION.statesFull.includes(name)) return "Fully permissive";
+      if (REGULATION.statesConditional.includes(name)) return "Permissive with conditions";
+      return "Not explicitly tracked";
+    }
+
+    async function ensureRegulatoryLayer() {
+      if (worldRegulatoryLayer && statesRegulatoryLayer && federalOutlineLayer) return;
+
+      const [worldGeoJson, statesGeoJson] = await Promise.all([
+        fetchJson(WORLD_GEOJSON_URL),
+        fetchJson(US_STATES_GEOJSON_URL)
+      ]);
+
+      worldRegulatoryLayer = L.geoJSON(worldGeoJson, {
+        style: countryStyle,
+        onEachFeature(feature, layer) {
+          layer.bindPopup(`
+            <div class="popup-title">${feature.properties.name}</div>
+            <div class="popup-meta">Regulatory stance: ${countryLabel(feature.properties.name)}</div>
+          `);
+        }
+      });
+
+      statesRegulatoryLayer = L.geoJSON(statesGeoJson, {
+        style: stateStyle,
+        onEachFeature(feature, layer) {
+          layer.bindPopup(`
+            <div class="popup-title">${feature.properties.name}</div>
+            <div class="popup-meta">Regulatory stance: ${stateLabel(feature.properties.name)}</div>
+          `);
+        }
+      });
+
+      federalOutlineLayer = L.geoJSON(worldGeoJson, {
+        filter: (feature) => feature.properties.name === "United States of America",
+        style: {
+          color: "#00d4ff",
+          weight: 3,
+          fillOpacity: 0,
+          dashArray: "6 6"
+        },
+        onEachFeature(feature, layer) {
+          layer.bindPopup(`
+            <div class="popup-title">United States Federal Framework</div>
+            <div class="popup-meta">SELF DRIVE Act of 2026 introduced in February 2026. NHTSA NPRMs issued in March 2026 to expand exemption pathway and national deployment flexibility.</div>
+          `);
+        }
+      });
+
+      regulatoryLayerGroup.addLayer(worldRegulatoryLayer);
+      regulatoryLayerGroup.addLayer(statesRegulatoryLayer);
+      regulatoryLayerGroup.addLayer(federalOutlineLayer);
+      updateTimestamp(`${new Date().toLocaleString()} | Regulatory overlays refreshed`);
+    }
+
+    async function fetchTickerQuote(symbol) {
+      const quoteUrl = `${ALPHA_VANTAGE_BASE_URL}?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(ALPHA_VANTAGE_KEY)}`;
+      const quoteResponse = await scheduleAlphaVantageRequest(() => fetchJson(quoteUrl));
+
+      if (quoteResponse.Note || quoteResponse.Information) {
+        throw new Error("Alpha Vantage rate limited");
+      }
+
+      const quote = quoteResponse["Global Quote"] || {};
+      if (!Object.keys(quote).length) {
+        throw new Error(`No quote data returned for ${symbol}`);
+      }
+
+      return {
+        symbol,
+        price: parseFloat(quote["05. price"] || "0"),
+        changePercent: parseFloat(String(quote["10. change percent"] || "0").replace("%", "")),
+        cachedAt: Date.now()
+      };
+    }
+
+    async function fetchTickerOverview(symbol) {
+      const overviewUrl = `${ALPHA_VANTAGE_BASE_URL}?function=OVERVIEW&symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(ALPHA_VANTAGE_KEY)}`;
+      const overviewResponse = await scheduleAlphaVantageRequest(() => fetchJson(overviewUrl));
+
+      if (overviewResponse.Note || overviewResponse.Information) {
+        throw new Error("Alpha Vantage rate limited");
+      }
+
+      return {
+        cachedAt: Date.now(),
+        payload: overviewResponse
+      };
+    }
+
+    function mergeQuote(symbol, patch) {
+      const current = marketState.quotes[symbol] || { symbol, low52: 0, high52: 0 };
+      marketState.quotes[symbol] = { ...current, ...patch, symbol };
+      if (patch.cachedAt) {
+        marketState.lastUpdated = new Date(patch.cachedAt);
+      }
+      persistQuotes();
+    }
+
+    function renderTickerBar() {
+      const container = document.getElementById("marketTicker");
+
+      if (ALPHA_VANTAGE_KEY.includes("YOUR_")) {
+        container.innerHTML = `<div class="loading-row">Add your Alpha Vantage key at the top of the file to load live quotes for NVDA, MBLY, GOOGL, TSLA, UBER, AUR, PGR, and ALL.</div>`;
+        updateMarketControls("Alpha Vantage key missing. Add your key to activate the quote tape.");
+        return;
+      }
+
+      container.innerHTML = TICKERS.map((symbol) => {
+        const quote = marketState.quotes[symbol];
+        const hasQuote = Boolean(quote && quote.price > 0);
+        const direction = hasQuote ? (quote.changePercent > 0 ? "positive" : quote.changePercent < 0 ? "negative" : "neutral") : "neutral";
+        const arrow = hasQuote ? (quote.changePercent > 0 ? "▲" : quote.changePercent < 0 ? "▼" : "•") : "•";
+        const rangeReady = Boolean(quote && quote.low52 > 0 && quote.high52 > 0);
+        return `
+          <button class="ticker-chip ${direction}" type="button" data-symbol="${symbol}">
+            <strong>${hasQuote ? `${symbol} $${formatNumber(quote.price, 2)} ${arrow}${quote.changePercent.toFixed(2)}%` : `${symbol} loading...`}</strong>
+            <span class="ticker-meta">${rangeReady ? `52w $${formatNumber(quote.low52, 2)} - $${formatNumber(quote.high52, 2)}` : "52w range loading lazily"}</span>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-symbol]").forEach((button) => {
+        button.addEventListener("click", () => openCompanyDetail(button.dataset.symbol));
+      });
+    }
+
+    async function ensureOverview(symbol, options = {}) {
+      const { force = false, rerenderDetail = true } = options;
+      const cachedOverviews = getOverviewCache();
+      const cachedOverview = cachedOverviews[symbol];
+
+      if (!force && cachedOverview && isFresh(cachedOverview.cachedAt, OVERVIEW_CACHE_TTL_MS)) {
+        mergeQuote(symbol, {
+          low52: parseFloat(cachedOverview.payload["52WeekLow"] || "0"),
+          high52: parseFloat(cachedOverview.payload["52WeekHigh"] || "0")
+        });
+        return;
+      }
+
+      if (pendingOverviews.has(symbol)) return;
+      if (!tryConsumeBudget(1)) {
+        marketState.note = `Daily Alpha Vantage budget exhausted. 52-week range for ${symbol} will load on the next budget-reset day.`;
+        updateMarketControls();
+        return;
+      }
+
+      pendingOverviews.add(symbol);
+      updateMarketControls(`Loading 52-week range for ${symbol}.`);
+
+      try {
+        const overview = await fetchTickerOverview(symbol);
+        cachedOverviews[symbol] = overview;
+        writeStorageJson("avDeploymentMap.overviews", cachedOverviews);
+        mergeQuote(symbol, {
+          low52: parseFloat(overview.payload["52WeekLow"] || "0"),
+          high52: parseFloat(overview.payload["52WeekHigh"] || "0")
+        });
+        renderTickerBar();
+        marketState.note = `Loaded 52-week range for ${symbol}.`;
+        if (rerenderDetail && marketState.activeSymbol === symbol) {
+          openCompanyDetail(symbol, { skipFly: true, suppressOverviewFetch: true });
+        }
+      } catch (error) {
+        marketState.rateLimited = String(error.message || error).toLowerCase().includes("rate");
+        marketState.note = marketState.rateLimited
+          ? `Alpha Vantage rate limit hit while loading ${symbol} range. Cached values remain in use.`
+          : `Unable to load the 52-week range for ${symbol} right now.`;
+      } finally {
+        pendingOverviews.delete(symbol);
+        updateMarketControls();
+      }
+    }
+
+    async function refreshMarketData(options = {}) {
+      const { force = false, symbols = TICKERS, reason = "Quote refresh" } = options;
+
+      if (ALPHA_VANTAGE_KEY.includes("YOUR_")) {
+        renderTickerBar();
+        updateTimestamp("Live market data inactive - add Alpha Vantage key");
+        return;
+      }
+
+      if (!Object.keys(marketState.quotes).length) {
+        hydrateCachedQuotes();
+      }
+
+      renderTickerBar();
+
+      const orderedSymbols = QUOTE_PRIORITY.filter((symbol) => symbols.includes(symbol));
+      const queue = orderedSymbols.filter((symbol) => force || !isQuoteFresh(symbol));
+
+      if (!queue.length) {
+        marketState.note = "Using cached quote snapshot from the last 30 minutes. Use Refresh quotes if you want a fresh pull.";
+        updateMarketControls();
+        if (marketState.lastUpdated) {
+          updateTimestamp(`${marketState.lastUpdated.toLocaleString()} | Cached quote snapshot`);
+        }
+        return;
+      }
+
+      const remainingBudget = getRemainingBudget();
+      if (!remainingBudget) {
+        marketState.note = "Daily Alpha Vantage budget exhausted. Cached quotes remain available until the budget resets tomorrow.";
+        marketState.rateLimited = true;
+        renderTickerBar();
+        updateMarketControls();
+        if (marketState.lastUpdated) {
+          updateTimestamp(`${marketState.lastUpdated.toLocaleString()} | Cached quote snapshot`);
+        }
+        return;
+      }
+
+      const fetchableQueue = queue.slice(0, remainingBudget);
+      marketState.isRefreshing = true;
+      marketState.rateLimited = false;
+      marketState.note = `${reason} in progress. Pulling ${fetchableQueue.length} symbol${fetchableQueue.length === 1 ? "" : "s"} within the daily budget${fetchableQueue.length > 1 ? "; the first full warmup can take a couple of minutes on the free tier." : "."}`;
+      updateMarketControls();
+
+      let completed = 0;
+      let partial = fetchableQueue.length < queue.length;
+
+      for (const symbol of fetchableQueue) {
+        if (!tryConsumeBudget(1)) {
+          partial = true;
+          break;
+        }
+
+        try {
+          const quote = await fetchTickerQuote(symbol);
+          const current = marketState.quotes[symbol] || {};
+          mergeQuote(symbol, {
+            price: quote.price,
+            changePercent: quote.changePercent,
+            low52: current.low52 || 0,
+            high52: current.high52 || 0,
+            cachedAt: quote.cachedAt
+          });
+          completed += 1;
+          renderTickerBar();
+          if (marketState.activeSymbol === symbol) {
+            openCompanyDetail(symbol, { skipFly: true, suppressOverviewFetch: false });
+          }
+        } catch (error) {
+          partial = true;
+          marketState.rateLimited = String(error.message || error).toLowerCase().includes("rate");
+          if (marketState.rateLimited) {
+            break;
+          }
+        }
+      }
+
+      marketState.isRefreshing = false;
+
+      if (completed) {
+        marketState.note = partial
+          ? `Updated ${completed} ticker${completed === 1 ? "" : "s"}. Remaining symbols will rely on cache until the next refresh window.`
+          : `Updated all requested tickers within the daily Alpha Vantage budget.`;
+      } else {
+        marketState.note = marketState.rateLimited
+          ? "Alpha Vantage rate limit hit. Cached quotes remain in place."
+          : "No fresh quotes were returned. Cached data remains in place.";
+      }
+
+      renderTickerBar();
+      updateMarketControls();
+
+      if (marketState.lastUpdated) {
+        updateTimestamp(`${marketState.lastUpdated.toLocaleString()}${marketState.rateLimited ? " | Cached after rate limit" : " | Quote snapshot refreshed"}`);
+      } else {
+        updateTimestamp("Market data unavailable");
+      }
+    }
+
+    function flyToFocus(coords, zoom = 9) {
+      if (!map) return;
+      map.flyTo(coords, zoom, { duration: 1.4 });
+      if (focusMarker) {
+        map.removeLayer(focusMarker);
+      }
+      focusMarker = L.marker(coords, { icon: createFocusIcon() }).addTo(map);
+      window.setTimeout(() => {
+        if (focusMarker) {
+          map.removeLayer(focusMarker);
+          focusMarker = null;
+        }
+      }, 4200);
+    }
+
+    function setDetailLayout({ title, subtitle, badges, stats, narrativeTitle, narrativeBody }) {
+      document.getElementById("detailHeader").innerHTML = `
+        <h2>${title}</h2>
+        <p>${subtitle}</p>
+      `;
+      document.getElementById("detailBadges").innerHTML = badges.join("");
+      document.getElementById("detailStats").innerHTML = stats.map((stat) => `
+        <div class="detail-stat">
+          <label>${stat.label}</label>
+          <strong>${stat.value}</strong>
+        </div>
+      `).join("");
+      document.getElementById("detailNarrativeTitle").textContent = narrativeTitle;
+      document.getElementById("detailNarrativeBody").textContent = narrativeBody;
+    }
+
+    function upsertChart(instance, canvasId, config) {
+      if (!window.Chart) return null;
+      if (instance && instance.config && instance.config.type !== config.type) {
+        instance.destroy();
+        instance = null;
+      }
+      if (instance) {
+        instance.data = config.data;
+        instance.options = config.options;
+        instance.update();
+        return instance;
+      }
+      const ctx = document.getElementById(canvasId);
+      return new Chart(ctx, config);
+    }
+
+    function buildDeploymentDistribution(operator) {
+      return CURRENT_DEPLOYMENTS
+        .filter((item) => item.operator === operator && item.commercial && item.fleetEstimate > 0)
+        .sort((a, b) => b.fleetEstimate - a.fleetEstimate);
+    }
+
+    function buildStageCounts(operator) {
+      const current = CURRENT_DEPLOYMENTS.filter((item) => item.operator === operator && item.commercial).length;
+      const testing = CURRENT_DEPLOYMENTS.filter((item) => item.operator === operator && !item.commercial).length;
+      const pipeline = PIPELINE_DEPLOYMENTS.filter((item) => item.operator === operator).length;
+      return { current, testing, pipeline };
+    }
+
+    function renderDeploymentCharts(operator, focusTitle) {
+      const style = getOperatorStyle(operator);
+      const distribution = buildDeploymentDistribution(operator);
+      const stages = buildStageCounts(operator);
+
+      document.getElementById("primaryChartTitle").textContent = `${focusTitle} fleet distribution`;
+      primaryChart = upsertChart(primaryChart, "primaryDetailChart", {
+        type: "bar",
+        data: {
+          labels: distribution.length ? distribution.map((item) => item.city.replace(", USA", "")) : ["No fleet data"],
+          datasets: [{
+            label: "Estimated fleet",
+            data: distribution.length ? distribution.map((item) => item.fleetEstimate) : [0],
+            borderRadius: 12,
+            borderSkipped: false,
+            backgroundColor: distribution.length ? distribution.map(() => `${style.color}cc`) : ["rgba(148,163,184,0.22)"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "rgba(7,10,18,0.96)",
+              borderColor: "rgba(0,212,255,0.18)",
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#93a6bc" }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#93a6bc" },
+              grid: { color: "rgba(148,163,184,0.08)" }
+            }
+          }
+        }
+      });
+
+      document.getElementById("secondaryChartTitle").textContent = `${focusTitle} footprint stages`;
+      secondaryChart = upsertChart(secondaryChart, "secondaryDetailChart", {
+        type: "doughnut",
+        data: {
+          labels: ["Commercial", "Testing", "Pipeline"],
+          datasets: [{
+            data: [stages.current, stages.testing, stages.pipeline],
+            backgroundColor: ["rgba(16,185,129,0.82)", "rgba(239,68,68,0.72)", "rgba(124,58,237,0.78)"],
+            borderWidth: 0,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: "#93a6bc", padding: 16 }
+            },
+            tooltip: {
+              backgroundColor: "rgba(7,10,18,0.96)",
+              borderColor: "rgba(0,212,255,0.18)",
+              borderWidth: 1
+            }
+          },
+          cutout: "64%"
+        }
+      });
+    }
+
+    function renderOperatorStageChart(operator, focusTitle) {
+      const stages = buildStageCounts(operator);
+
+      document.getElementById("secondaryChartTitle").textContent = `${focusTitle} footprint stages`;
+      secondaryChart = upsertChart(secondaryChart, "secondaryDetailChart", {
+        type: "doughnut",
+        data: {
+          labels: ["Commercial", "Testing", "Pipeline"],
+          datasets: [{
+            data: [stages.current, stages.testing, stages.pipeline],
+            backgroundColor: ["rgba(16,185,129,0.82)", "rgba(239,68,68,0.72)", "rgba(124,58,237,0.78)"],
+            borderWidth: 0,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: "#93a6bc", padding: 16 }
+            },
+            tooltip: {
+              backgroundColor: "rgba(7,10,18,0.96)",
+              borderColor: "rgba(0,212,255,0.18)",
+              borderWidth: 1
+            }
+          },
+          cutout: "64%"
+        }
+      });
+    }
+
+    function renderCompanyCharts(symbol, options = {}) {
+      const { showFactorChart = true } = options;
+      const profile = COMPANY_PROFILES[symbol];
+      const quote = marketState.quotes[symbol];
+
+      document.getElementById("primaryChartTitle").textContent = `${symbol} market snapshot`;
+      primaryChart = upsertChart(primaryChart, "primaryDetailChart", {
+        type: "bar",
+        data: {
+          labels: ["52w Low", "Current", "52w High"],
+          datasets: [{
+            label: "Price",
+            data: quote ? [quote.low52, quote.price, quote.high52] : [0, 0, 0],
+            borderRadius: 12,
+            borderSkipped: false,
+            backgroundColor: ["rgba(148,163,184,0.32)", "rgba(0,212,255,0.82)", "rgba(124,58,237,0.78)"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "rgba(7,10,18,0.96)",
+              borderColor: "rgba(0,212,255,0.18)",
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#93a6bc" }, grid: { display: false } },
+            y: { ticks: { color: "#93a6bc" }, grid: { color: "rgba(148,163,184,0.08)" } }
+          }
+        }
+      });
+
+      if (!showFactorChart) {
+        return;
+      }
+
+      document.getElementById("secondaryChartTitle").textContent = profile.chartLabel;
+      secondaryChart = upsertChart(secondaryChart, "secondaryDetailChart", {
+        type: "radar",
+        data: {
+          labels: profile.factorLabels,
+          datasets: [{
+            label: profile.name,
+            data: profile.factorValues,
+            backgroundColor: "rgba(0,212,255,0.16)",
+            borderColor: "rgba(0,212,255,0.92)",
+            pointBackgroundColor: "rgba(124,58,237,0.92)",
+            pointBorderColor: "#fff",
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: "#93a6bc" }
+            }
+          },
+          scales: {
+            r: {
+              angleLines: { color: "rgba(148,163,184,0.12)" },
+              grid: { color: "rgba(148,163,184,0.12)" },
+              pointLabels: { color: "#93a6bc", font: { size: 11 } },
+              ticks: { display: false, beginAtZero: true, max: 100 }
+            }
+          }
+        }
+      });
+    }
+
+    function openCompanyDetail(symbol, options = {}) {
+      const { skipFly = false, suppressOverviewFetch = false } = options;
+      const profile = COMPANY_PROFILES[symbol];
+      if (!profile) return;
+      marketState.activeSymbol = symbol;
+      const quote = marketState.quotes[symbol];
+      const hasRange = Boolean(quote && quote.low52 > 0 && quote.high52 > 0);
+      const badges = [
+        `<span class="status-pill ${profile.signal === "LONG" ? "status-commercial" : profile.signal === "SHORT" ? "status-testing" : "status-pipeline"}">${profile.signal}</span>`,
+        `<span class="badge">HQ: <span class="muted">${profile.focus}</span></span>`
+      ];
+
+      const stats = [
+        { label: "Current price", value: quote && quote.price > 0 ? `$${formatNumber(quote.price, 2)}` : "Loading quote..." },
+        { label: "Daily change", value: quote && quote.price > 0 ? `${quote.changePercent > 0 ? "+" : ""}${quote.changePercent.toFixed(2)}%` : "Loading quote..." },
+        { label: "52-week range", value: hasRange ? `$${formatNumber(quote.low52, 2)} - $${formatNumber(quote.high52, 2)}` : "Loading range..." },
+        { label: "Focus", value: profile.focus }
+      ];
+
+      setDetailLayout({
+        title: `${profile.name} (${symbol})`,
+        subtitle: `${profile.summary}${profile.linkedOperator ? " Linked deployment footprint is reflected on the map and in the sidebar footprint chart." : ""}`,
+        badges,
+        stats,
+        narrativeTitle: "Desk framing",
+        narrativeBody: `${profile.summary}${marketState.rateLimited ? " Alpha Vantage free-tier limits mean fresh quotes are cached and pulled selectively." : ""}`
+      });
+
+      renderCompanyCharts(symbol, { showFactorChart: !profile.linkedOperator });
+      if (profile.linkedOperator) {
+        renderOperatorStageChart(profile.linkedOperator, getOperatorStyle(profile.linkedOperator).label);
+      }
+      if (!skipFly) {
+        flyToFocus(profile.coords, profile.zoom);
+      }
+      if ((!quote || quote.price <= 0) && ALPHA_VANTAGE_KEY && !ALPHA_VANTAGE_KEY.includes("YOUR_")) {
+        refreshMarketData({ force: true, symbols: [symbol], reason: `Loading ${symbol} quote` });
+      }
+      if (!suppressOverviewFetch && !hasRange && ALPHA_VANTAGE_KEY && !ALPHA_VANTAGE_KEY.includes("YOUR_")) {
+        ensureOverview(symbol);
+      }
+    }
+
+    function openDeploymentDetail(item) {
+      const style = getOperatorStyle(item.operator);
+      const badges = [
+        `<span class="status-pill ${statusClassFromText(item.status)}">${style.label}</span>`,
+        `<span class="status-pill status-default">${item.commercial ? "Current Ops" : "Testing"}</span>`,
+        `<span class="badge">Launched: <span class="muted">${item.launched || "Tracked"}</span></span>`
+      ];
+
+      setDetailLayout({
+        title: `${style.label} - ${item.city}`,
+        subtitle: item.status,
+        badges,
+        stats: [
+          { label: "Fleet / footprint", value: item.fleetDisplay || "Tracked" },
+          { label: item.metricLabel || "Metric", value: item.metricValue || "Tracked" },
+          { label: "Region", value: item.region },
+          { label: "Country", value: item.country }
+        ],
+        narrativeTitle: "Operational read-through",
+        narrativeBody: item.note || `${style.label} in ${item.city} is part of the commercial deployment footprint being monitored for AV scale, density, and regulatory durability.`
+      });
+
+      renderDeploymentCharts(item.operator, style.label);
+      flyToFocus(item.coords, 9);
+    }
+
+    function openPipelineDetail(item) {
+      const style = getOperatorStyle(item.operator);
+      setDetailLayout({
+        title: `${style.label} pipeline - ${item.city}`,
+        subtitle: item.status,
+        badges: [
+          `<span class="status-pill status-pipeline">Pipeline</span>`,
+          `<span class="badge">${item.category}</span>`
+        ],
+        stats: [
+          { label: "Category", value: item.category },
+          { label: "Target window", value: item.status },
+          { label: "Region", value: item.region },
+          { label: "Country", value: item.country }
+        ],
+        narrativeTitle: "Expansion context",
+        narrativeBody: `${style.label} is tracking ${item.city} as part of its announced deployment pipeline. These markets matter because they determine whether current commercial proof translates into a multi-city operating network.`
+      });
+
+      renderDeploymentCharts(item.operator, `${style.label} pipeline`);
+      flyToFocus(item.coords, 8);
+    }
+
+    function renderGlobalSummary() {
+      const operatorFleet = {};
+      CURRENT_DEPLOYMENTS.filter((item) => item.commercial).forEach((item) => {
+        operatorFleet[item.operator] = (operatorFleet[item.operator] || 0) + (item.fleetEstimate || 0);
+      });
+      const fleetRows = Object.entries(operatorFleet)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 7);
+
+      const regionCounts = {};
+      CURRENT_DEPLOYMENTS.filter((item) => item.commercial).forEach((item) => {
+        regionCounts[item.region] = (regionCounts[item.region] || 0) + 1;
+      });
+
+      setDetailLayout({
+        title: "Global deployment monitor",
+        subtitle: "Default view highlighting current commercial activity, live market tape, and expandable geo-intelligence layers.",
+        badges: [
+          `<span class="status-pill status-live">Live map</span>`,
+          `<span class="badge">Default layer: <span class="muted">Current Ops</span></span>`
+        ],
+        stats: [
+          { label: "Commercial cities", value: formatNumber(getCommercialCityCount()) },
+          { label: "Tracked fleet", value: `${formatNumber(getEstimatedFleet())}+` },
+          { label: "Pipeline markers", value: formatNumber(PIPELINE_DEPLOYMENTS.length) },
+          { label: "Jurisdictions", value: formatNumber(getJurisdictionCount()) }
+        ],
+        narrativeTitle: "How to use this map",
+        narrativeBody: "Use Current Ops for commercial density, Pipeline for forward deployment optionality, and Regulatory Status for where rule frameworks are actually getting out of the way. Click a marker or ticker chip to pivot the sidebar into a focused workbench."
+      });
+
+      document.getElementById("primaryChartTitle").textContent = "Commercial fleet share by operator";
+      primaryChart = upsertChart(primaryChart, "primaryDetailChart", {
+        type: "bar",
+        data: {
+          labels: fleetRows.map(([operator]) => getOperatorStyle(operator).label),
+          datasets: [{
+            label: "Estimated fleet",
+            data: fleetRows.map(([, value]) => value),
+            borderRadius: 12,
+            borderSkipped: false,
+            backgroundColor: fleetRows.map(([operator]) => `${getOperatorStyle(operator).color}cc`)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: { ticks: { color: "#93a6bc" }, grid: { display: false } },
+            y: { ticks: { color: "#93a6bc" }, grid: { color: "rgba(148,163,184,0.08)" } }
+          }
+        }
+      });
+
+      document.getElementById("secondaryChartTitle").textContent = "Commercial ops by region";
+      secondaryChart = upsertChart(secondaryChart, "secondaryDetailChart", {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(regionCounts),
+          datasets: [{
+            data: Object.values(regionCounts),
+            backgroundColor: ["rgba(0,212,255,0.86)", "rgba(239,68,68,0.82)", "rgba(124,58,237,0.78)", "rgba(245,158,11,0.8)", "rgba(16,185,129,0.8)"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: "#93a6bc", padding: 16 }
+            }
+          },
+          cutout: "64%"
+        }
+      });
+    }
+
+    function startMarketRefresh() {
+      hydrateCachedQuotes();
+      renderTickerBar();
+      updateMarketControls("Free-tier-safe mode is active. Quotes use a 30-minute cache, refresh on demand, and load 52-week ranges lazily.");
+      refreshMarketData({ reason: "Initial quote warmup" });
+    }
+
+    async function init() {
+      renderGlobalSummary();
+
+      if (!window.L) {
+        document.querySelector(".map-layout").innerHTML = `<div class="card map-card" style="padding:24px;"><div class="loading-row">Leaflet failed to load from CDN, so the deployment map could not initialize.</div></div>`;
+        return;
+      }
+
+      buildMap();
+      bindLayerControls();
+      updateLiveStats();
+      window.mapBridge = {
+        setLayerVisibility,
+        setBasemap
+      };
+    }
+
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>

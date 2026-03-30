@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>From Owned Miles to Operated Miles</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-glow page-glow-a"></div>
+  <div class="page-glow page-glow-b"></div>
+
+  <header class="top-nav">
+    <a class="brand" href="#thesis" aria-label="Jump to thesis">
+      <span class="brand-mark"></span>
+      <span class="brand-copy">
+        <span class="brand-kicker">Institutional PM Dashboard</span>
+        <strong>Owned Miles Thesis</strong>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="#thesis">Thesis</a>
+      <a class="nav-link" href="#portfolio">Portfolio</a>
+      <a class="nav-link" href="#valuation">Valuation</a>
+      <a class="nav-link" href="#scenario">Scenario</a>
+      <a class="nav-link" href="#risk">Risk</a>
+      <a class="nav-link" href="#market">Market</a>
+      <a class="nav-link" href="#map">Map</a>
+      <a class="nav-link" href="#evidence">Evidence</a>
+      <a class="nav-link" href="#conclusion">Conclusion</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="thesis" class="section hero-section reveal">
+      <div class="section-shell hero-shell">
+        <div class="hero-copy">
+          <p class="eyebrow">PM Thesis</p>
+          <h1 id="heroTitle"></h1>
+          <p class="hero-subtitle" id="heroSubtitle"></p>
+          <p class="hero-meta" id="heroMeta"></p>
+          <p class="hero-thesis" id="heroThesis"></p>
+          <p class="hero-migration" id="heroMigration"></p>
+
+          <div class="hero-summary-strip" id="heroPortfolioStrip"></div>
+
+          <div class="card why-card">
+            <div class="card-head">
+              <p class="card-kicker">What Changes</p>
+              <span class="status-dot status-positive"></span>
+            </div>
+            <p id="whyItMatters"></p>
+          </div>
+
+          <div class="hero-metrics" id="heroMetrics"></div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="card flow-card">
+            <div class="card-head">
+              <p class="card-kicker">Value Migration</p>
+              <span class="micro-note">10-second thesis frame</span>
+            </div>
+            <div class="value-flow">
+              <div class="flow-column">
+                <p class="flow-label">From</p>
+                <div id="flowFrom" class="flow-stack"></div>
+              </div>
+              <div class="flow-bridge">
+                <span class="bridge-line"></span>
+                <span class="bridge-arrow">Value transfer</span>
+                <span class="bridge-line"></span>
+              </div>
+              <div class="flow-column">
+                <p class="flow-label">To</p>
+                <div id="flowTo" class="flow-stack"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="portfolio" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Portfolio Overview</p>
+            <h2>Four names, one migration trade</h2>
+          </div>
+          <p>
+            Two longs express the compute and commercialization layers. Two shorts fade the legacy pool that safer, managed miles could pressure.
+          </p>
+        </div>
+
+        <div class="portfolio-grid" id="portfolioGrid"></div>
+        <div class="card detail-panel" id="portfolioDetail" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="valuation" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Valuation Dashboard</p>
+            <h2>Mini PM workbench by name</h2>
+          </div>
+          <p>
+            Each workbench separates market expectation, our view, and the assumptions needed over a defined horizon. Outputs stay direction-aware for the shorts.
+          </p>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="tab-group" id="valuationTabs" role="tablist" aria-label="Valuation names"></div>
+          <label class="price-input">
+            <span>Current price assumption</span>
+            <input id="valuationPriceInput" type="number" step="0.01" inputmode="decimal">
+          </label>
+        </div>
+
+        <div class="valuation-layout">
+          <div class="card valuation-summary" id="valuationSummary"></div>
+          <div class="card valuation-chart-card">
+            <div class="card-head">
+              <p class="card-kicker">Valuation Path</p>
+              <span class="micro-note">Fair value build</span>
+            </div>
+            <div id="valuationSparkline" class="sparkline-host"></div>
+            <div id="valuationWaterfall" class="waterfall-host"></div>
+          </div>
+          <div class="card valuation-table-card">
+            <div class="card-head">
+              <p class="card-kicker">Scenario Table</p>
+              <span class="micro-note">Bear / base / bull</span>
+            </div>
+            <div class="table-wrap">
+              <table class="scenario-table">
+                <thead id="valuationScenarioHead"></thead>
+                <tbody id="valuationScenarioBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card sensitivity-card">
+            <div class="card-head">
+              <p class="card-kicker">Sensitivity Matrix</p>
+              <span class="micro-note">Live highlighting versus base</span>
+            </div>
+            <div id="valuationSensitivity" class="matrix-wrap"></div>
+          </div>
+          <div class="card must-true-card">
+            <div class="card-head">
+              <p class="card-kicker">What Must Be True</p>
+              <span class="micro-note">PM checklist</span>
+            </div>
+            <div id="valuationMustTrue"></div>
+          </div>
+          <div class="card financial-depth-card">
+            <div class="card-head">
+              <p class="card-kicker">Financial Snapshot</p>
+              <span class="micro-note" id="financialDepthMeta"></span>
+            </div>
+            <div id="financialDepth"></div>
+          </div>
+          <div class="card model-audit-card">
+            <div class="card-head">
+              <p class="card-kicker">Model Audit</p>
+              <span class="micro-note">Market base vs our underwriting</span>
+            </div>
+            <div id="modelAudit"></div>
+          </div>
+          <div class="card monitor-card">
+            <div class="card-head">
+              <p class="card-kicker">Operating Monitor</p>
+              <span class="micro-note">What changes the numbers</span>
+            </div>
+            <div id="valuationMonitor"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scenario" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Scenario Engine</p>
+            <h2>Adjust the migration and watch the book re-rank</h2>
+          </div>
+          <p>
+            These are regime assumptions, not decorative sliders. Use them to test sizing, timing, and which legs of the book rely most on a faster rollout.
+          </p>
+        </div>
+
+        <div class="scenario-top-row">
+          <div class="preset-group" id="scenarioPresets"></div>
+          <div class="card scenario-conclusion" id="scenarioConclusion"></div>
+        </div>
+
+        <div class="scenario-layout">
+          <div class="card controls-card">
+            <div class="card-head">
+              <p class="card-kicker">Scenario Inputs</p>
+              <span class="micro-note">Live portfolio sensitivities</span>
+            </div>
+            <div id="scenarioControls" class="control-stack"></div>
+          </div>
+
+          <div class="card ranking-card">
+            <div class="card-head">
+              <p class="card-kicker">Name Rankings</p>
+              <span class="micro-note">Benefit from current setup</span>
+            </div>
+            <div id="scenarioRankings" class="ranking-stack"></div>
+          </div>
+
+          <div class="card distribution-card">
+            <div class="card-head">
+              <p class="card-kicker">Upside / Downside Distribution</p>
+              <span class="micro-note">Position-level payoff view</span>
+            </div>
+            <div id="scenarioDistribution"></div>
+          </div>
+
+          <div class="card conviction-card">
+            <div class="card-head">
+              <p class="card-kicker">Portfolio Conviction</p>
+              <span class="micro-note">Most helped / most weakened</span>
+            </div>
+            <div id="scenarioConviction"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="risk" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Risk Framework</p>
+            <h2>Factor exposures, basis risk, and kill-switches</h2>
+          </div>
+          <p>
+            Focus on what would actually force a resize: factor drift, basis slippage, or evidence that the migration is slower than the book assumes.
+          </p>
+        </div>
+
+        <div class="risk-layout">
+          <div class="card risk-matrix-card">
+            <div class="card-head">
+              <p class="card-kicker">Factor Risk Matrix</p>
+              <span class="micro-note">Click cells for detail</span>
+            </div>
+            <div id="riskMatrix" class="risk-matrix"></div>
+          </div>
+          <div class="card detail-panel" id="riskInsight"></div>
+        </div>
+
+        <div class="risk-bottom-layout">
+          <div class="basis-grid" id="basisGrid"></div>
+          <div class="card kill-switch-card">
+            <div class="card-head">
+              <p class="card-kicker">Kill-Switches</p>
+              <span class="micro-note">Serious, not decorative</span>
+            </div>
+            <div id="killSwitches" class="kill-switch-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="market" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Market Tab</p>
+            <h2>EV plus AV landscape beyond the four names</h2>
+          </div>
+          <p>
+            Only the market work that matters to the four-name book stays here: fleet readiness, commercialization quality, and rollout discipline.
+          </p>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="tab-group" id="marketTabs" role="tablist" aria-label="Market tabs"></div>
+        </div>
+
+        <div class="market-layout">
+          <div class="market-main">
+            <div class="metric-grid" id="marketMetrics"></div>
+            <div class="card market-chart-card">
+              <div class="card-head">
+                <p class="card-kicker">Trend Monitor</p>
+                <span class="micro-note" id="marketChartLabel"></span>
+              </div>
+              <div id="marketTrendChart" class="sparkline-host"></div>
+            </div>
+            <div id="marketPanels" class="market-panels"></div>
+          </div>
+          <div class="card market-sidebar" id="marketSidebar"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="map" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Interactive Map</p>
+            <h2>Global AV dispatch surface and regulatory bottlenecks</h2>
+          </div>
+          <p>
+            Focus on where dispatch density is becoming investable, where regulation is still the constraint, and which hubs matter most to the four-name book.
+          </p>
+        </div>
+
+        <div class="map-layout map-layout-single">
+          <div class="card world-card">
+            <div class="world-head">
+              <div>
+                <p class="card-kicker">Deployment Surface</p>
+                <h3>Global dispatch and regulatory map</h3>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-chip">Live operator footprint</span>
+                <span class="legend-chip">Corridors + bottlenecks</span>
+                <span class="legend-chip">Global view</span>
+              </div>
+            </div>
+            <div class="map-kpi-row" id="mapKpis"></div>
+            <div class="map-controls-bar" id="mapControlsBar" aria-label="Map layers and basemap controls"></div>
+            <div id="worldMap" class="world-map world-map-embed" aria-label="Global EV and AV deployment map">
+              <iframe
+                id="worldMapFrame"
+                class="world-map-frame"
+                src="av-deployment-map.html?v=map-clean-7"
+                title="Global AV Deployment Intelligence"
+                loading="lazy"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence" class="section reveal">
+      <div class="section-shell">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Data / Evidence</p>
+            <h2>Institutional evidence stack</h2>
+          </div>
+          <p>
+            Each row shows the dataset, source, date, current read, and whether it is helping or hurting the book.
+          </p>
+        </div>
+
+        <div id="evidenceGrid" class="evidence-grid"></div>
+      </div>
+    </section>
+
+    <section id="conclusion" class="section reveal">
+      <div class="section-shell">
+        <div class="card conclusion-card">
+          <p class="eyebrow">Final PM Conclusion</p>
+          <p class="conclusion-text" id="conclusionText"></p>
+          <p class="conclusion-subtext">
+            Prices remain local dashboard anchors rather than live quotes. Evidence items are dated where the source base is clear.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
